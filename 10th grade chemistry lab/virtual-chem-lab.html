@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Chemistry Lab — Class 10</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root{
+    --tile: #e7eef0;
+    --tile-line: #cdd9db;
+    --bench-steel: #33454a;
+    --bench-steel-dark: #243135;
+    --shelf-wood: #7c5a3c;
+    --shelf-wood-dark: #5e4229;
+    --glass-edge: rgba(255,255,255,0.55);
+    --glass-tint: rgba(255,255,255,0.08);
+    --teal-deep: #0f5c66;
+    --teal-mid: #1a7d89;
+    --flame: #ff7043;
+    --flame-hi: #ff9269;
+    --ink: #16262a;
+    --ink-dim: #52686d;
+    --paper: #f4f8f7;
+    --gold: #e8c547;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; height:100%; }
+  body{
+    font-family: 'Space Grotesk', sans-serif;
+    background:
+      linear-gradient(180deg, var(--tile) 0%, var(--tile) 55%, var(--bench-steel) 55%, var(--bench-steel-dark) 100%);
+    background-attachment: fixed;
+    color: var(--ink);
+    min-height: 100%;
+    padding: 24px;
+  }
+
+  .app{
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+
+  header.top{
+    display:flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  header.top h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 34px;
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: -0.5px;
+  }
+  header.top .sub{
+    font-size: 14px;
+    color: var(--ink-dim);
+    margin-top: 4px;
+  }
+
+  .tabs{
+    display:flex;
+    gap: 8px;
+    background: rgba(255,255,255,0.55);
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid var(--tile-line);
+  }
+  .tab-btn{
+    border: none;
+    background: transparent;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--ink-dim);
+    cursor: pointer;
+  }
+  .tab-btn.active{
+    background: var(--teal-deep);
+    color: #eafaf8;
+  }
+  .tab-btn:focus-visible, button:focus-visible{
+    outline: 2px solid var(--flame);
+    outline-offset: 2px;
+  }
+
+  .panel{ display: none; }
+  .panel.active{ display: grid; }
+
+  /* ---------- Reaction bench layout ---------- */
+  #bench-panel{
+    grid-template-columns: 230px 1fr 270px;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .card{
+    background: var(--paper);
+    border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.18);
+    border: 1px solid rgba(255,255,255,0.6);
+  }
+
+  /* Shelf */
+  .shelf{
+    background: linear-gradient(180deg, var(--shelf-wood) 0%, var(--shelf-wood-dark) 100%);
+    border-radius: 16px;
+    padding: 14px 12px;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+  }
+  .shelf h2, .notebook h2, .bench-controls h2{
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    letter-spacing: 0.3px;
+  }
+  .shelf h2{ color: #f4e9da; }
+  .shelf-list{
+    display: grid;
+    gap: 8px;
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .bottle-btn{
+    display:flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.9);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 7px 8px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .bottle-btn:hover{ background: #fff; }
+  .bottle-btn.selected{
+    border-color: var(--flame);
+    background: #fff5ef;
+  }
+  .bottle-btn .name{
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .bottle-btn .phase{
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .swatch{
+    flex: none;
+    width: 26px;
+    height: 32px;
+    border-radius: 4px 4px 7px 7px;
+    border: 1px solid rgba(0,0,0,0.2);
+    position: relative;
+    overflow: hidden;
+  }
+  .swatch::before{
+    content:"";
+    position: absolute;
+    top: -4px; left: -3px; right: -3px;
+    height: 8px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 2px;
+  }
+
+  /* Bench center */
+  .bench-controls{
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .slots{
+    display:flex;
+    align-items:center;
+    gap: 14px;
+  }
+  .slot{
+    width: 110px;
+    height: 46px;
+    border-radius: 10px;
+    border: 2px dashed var(--tile-line);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: 12px;
+    color: var(--ink-dim);
+    font-weight: 600;
+    text-align: center;
+    padding: 4px;
+  }
+  .slot.filled{
+    border-style: solid;
+    border-color: var(--teal-mid);
+    background: #eafaf8;
+    color: var(--ink);
+  }
+  .plus-sign{ font-family:'Fraunces',serif; font-size: 20px; color: var(--ink-dim); }
+
+  .stage{
+    position: relative;
+    width: 260px;
+    height: 300px;
+  }
+  .beaker-svg{ width: 100%; height: 100%; display:block; }
+  .liquid-fill{ transition: fill 0.6s ease, height 0.8s ease; }
+  .particle-layer{
+    position: absolute;
+    left: 46px; right: 46px; top: 90px; bottom: 38px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .bubble{
+    position: absolute;
+    bottom: 0;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.85);
+    animation: rise 1.4s ease-in forwards;
+  }
+  @keyframes rise{
+    0%{ transform: translateY(0) scale(0.6); opacity: 0.9; }
+    80%{ opacity: 0.8; }
+    100%{ transform: translateY(-190px) scale(1.1); opacity: 0; }
+  }
+  .flake{
+    position: absolute;
+    top: -10px;
+    width: 7px; height: 7px;
+    border-radius: 2px;
+    animation: fall 1.2s cubic-bezier(.4,.6,.6,1) forwards;
+  }
+  @keyframes fall{
+    0%{ transform: translateY(0) rotate(0deg); opacity: 1; }
+    100%{ transform: translateY(150px) rotate(60deg); opacity: 0.95; }
+  }
+  .sediment{
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 0px;
+    border-radius: 2px;
+    transition: height 1s ease;
+  }
+  .nail{
+    position: absolute;
+    left: 50%;
+    top: 60px;
+    width: 10px;
+    height: 150px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #6b6f70, #4a4d4e);
+    border-radius: 3px;
+    transition: background 1.2s ease;
+    display: none;
+  }
+  .nail.show{ display: block; }
+  .nail.coated{ background: linear-gradient(180deg, #b5651d, #7a4315); }
+
+  .action-row{ display:flex; gap: 10px; }
+  .btn{
+    border: none;
+    border-radius: 10px;
+    padding: 11px 20px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    color: #fff5ef;
+  }
+  .btn.mix{ background: var(--flame); }
+  .btn.mix:hover{ background: var(--flame-hi); }
+  .btn.mix:disabled{ background: #c9b8ae; cursor: not-allowed; }
+  .btn.clear{ background: var(--ink-dim); }
+  .btn.clear:hover{ background: #63797f; }
+
+  .result-line{
+    font-family: 'Space Mono', monospace;
+    font-size: 12.5px;
+    color: var(--teal-deep);
+    text-align: center;
+    min-height: 18px;
+  }
+
+  /* Notebook */
+  .notebook{
+    padding: 16px;
+    max-height: 620px;
+    display:flex;
+    flex-direction: column;
+  }
+  .notebook h2{ color: var(--ink); }
+  .log{
+    flex:1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+  }
+  .log-entry{
+    background: #fbf7ee;
+    border-left: 3px solid var(--flame);
+    border-radius: 6px;
+    padding: 9px 10px;
+  }
+  .log-entry .eq{
+    font-family: 'Space Mono', monospace;
+    font-size: 11.5px;
+    color: var(--teal-deep);
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .log-entry .obs{
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .log-empty{
+    color: var(--ink-dim);
+    font-size: 12.5px;
+    font-style: italic;
+  }
+  .clear-log{
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid var(--tile-line);
+    color: var(--ink-dim);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ---------- pH explorer ---------- */
+  #ph-panel{
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 30px 16px;
+  }
+  .ph-card{
+    padding: 26px 30px;
+    width: 100%;
+    max-width: 640px;
+    text-align: center;
+  }
+  .ph-card h2{
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  .ph-card .hint{ color: var(--ink-dim); font-size: 13px; margin-bottom: 22px; }
+  .ph-strip{
+    width: 100%;
+    height: 46px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    transition: background 0.25s ease;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.2);
+  }
+  input[type=range]{ width: 100%; }
+  .ph-readout{
+    display:flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 14px;
+  }
+  .ph-num{ font-family:'Space Mono',monospace; font-size: 34px; font-weight: 700; color: var(--teal-deep); }
+  .ph-label{ font-size: 15px; font-weight: 700; }
+
+  @media (max-width: 900px){
+    #bench-panel{ grid-template-columns: 1fr; }
+    .shelf-list{ max-height: 220px; }
+    .notebook{ max-height: 300px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>Virtual Chemistry Lab</h1>
+      <div class="sub">Pick two substances from the shelf, mix them, and watch the reaction unfold — no goggles required.</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="bench">Reaction Bench</button>
+      <button class="tab-btn" data-tab="ph">pH Explorer</button>
+    </div>
+  </header>
+
+  <!-- REACTION BENCH -->
+  <section id="bench-panel" class="panel active">
+    <aside class="shelf">
+      <h2>Reagent Shelf</h2>
+      <div class="shelf-list" id="shelfList"></div>
+    </aside>
+
+    <div class="card bench-controls">
+      <h2 style="align-self:flex-start;">Workbench</h2>
+      <div class="slots">
+        <div class="slot" id="slotA">Select a substance</div>
+        <div class="plus-sign">+</div>
+        <div class="slot" id="slotB">Select a substance</div>
+      </div>
+
+      <div class="stage">
+        <svg class="beaker-svg" viewBox="0 0 260 300">
+          <path d="M70 30 L70 90 L35 250 Q30 270 55 270 L205 270 Q230 270 225 250 L190 90 L190 30 Z"
+                fill="rgba(255,255,255,0.35)" stroke="rgba(120,140,145,0.6)" stroke-width="3"/>
+          <clipPath id="beakerClip">
+            <path d="M70 92 L37 249 Q33 266 55 266 L205 266 Q227 266 223 249 L190 92 Z"/>
+          </clipPath>
+          <g clip-path="url(#beakerClip)">
+            <rect id="liquidRect" class="liquid-fill" x="30" y="180" width="200" height="90" fill="#eef6fb"/>
+          </g>
+          <path d="M65 28 L195 28" stroke="rgba(120,140,145,0.7)" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div class="nail" id="nailEl"></div>
+        <div class="sediment" id="sedimentEl"></div>
+        <div class="particle-layer" id="particleLayer"></div>
+      </div>
+
+      <div class="result-line" id="resultLine">Select two substances, then hit Mix.</div>
+
+      <div class="action-row">
+        <button class="btn mix" id="mixBtn" disabled>⚗ Mix Substances</button>
+        <button class="btn clear" id="clearBtn">Clear Beaker</button>
+      </div>
+    </div>
+
+    <aside class="card notebook">
+      <h2>Lab Notebook</h2>
+      <div class="log" id="logList">
+        <div class="log-empty">Your experiment results will be recorded here as you go.</div>
+      </div>
+      <button class="clear-log" id="clearLog">Clear notebook</button>
+    </aside>
+  </section>
+
+  <!-- PH EXPLORER -->
+  <section id="ph-panel" class="panel">
+    <div class="card ph-card">
+      <h2>Universal Indicator, at any pH</h2>
+      <div class="hint">Drag the slider to any pH value and see the colour a universal indicator would turn.</div>
+      <div class="ph-strip" id="phStrip"></div>
+      <input type="range" min="0" max="14" step="0.1" value="7" id="phSlider">
+      <div class="ph-readout">
+        <div class="ph-num" id="phNum">7.0</div>
+        <div class="ph-label" id="phLabel">Neutral</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // ---------- Data ----------
+  const CHEMICALS = [
+    { id:'hcl', name:'Dilute HCl', phase:'liquid', color:'#eef6fb', ph:1, swatch:'#eef6fb' },
+    { id:'naoh', name:'Dilute NaOH', phase:'liquid', color:'#eef6fb', ph:13, swatch:'#eef6fb' },
+    { id:'water', name:'Distilled Water', phase:'liquid', color:'#eef6fb', ph:7, swatch:'#eef6fb' },
+    { id:'universal', name:'Universal Indicator', phase:'liquid', color:'#8e7cc3', ph:null, swatch:'#8e7cc3' },
+    { id:'phenol', name:'Phenolphthalein', phase:'liquid', color:'#f7f2fb', ph:null, swatch:'#f7f2fb' },
+    { id:'zinc', name:'Zinc Granules', phase:'solid', color:'#b0b3b8', ph:null, swatch:'#b0b3b8' },
+    { id:'magnesium', name:'Magnesium Ribbon', phase:'solid', color:'#d9dcdc', ph:null, swatch:'#d9dcdc' },
+    { id:'iron', name:'Iron Nail', phase:'solid', color:'#5b5f61', ph:null, swatch:'#5b5f61' },
+    { id:'coppersulfate', name:'Copper Sulfate Soln', phase:'liquid', color:'#3b7bd1', ph:5, swatch:'#3b7bd1' },
+    { id:'bacl2', name:'Barium Chloride Soln', phase:'liquid', color:'#eef6fb', ph:7, swatch:'#eef6fb' },
+    { id:'na2so4', name:'Sodium Sulfate Soln', phase:'liquid', color:'#eef6fb', ph:7, swatch:'#eef6fb' },
+    { id:'pbno3', name:'Lead Nitrate Soln', phase:'liquid', color:'#eef6fb', ph:6, swatch:'#eef6fb' },
+    { id:'ki', name:'Potassium Iodide Soln', phase:'liquid', color:'#eef6fb', ph:7, swatch:'#eef6fb' },
+    { id:'nahco3', name:'Sodium Bicarbonate', phase:'solid', color:'#f5f5f0', ph:null, swatch:'#f5f5f0' },
+  ];
+
+  const byId = Object.fromEntries(CHEMICALS.map(c => [c.id, c]));
+
+  function key(a,b){ return [a,b].sort().join('+'); }
+
+  const REACTIONS = {
+    [key('zinc','hcl')]: {
+      type:'gas', bubbleColor:'#ffffff',
+      equation:'Zn (s) + 2HCl (aq) → ZnCl₂ (aq) + H₂ (g)↑',
+      observation:'Brisk effervescence at the zinc surface. The colourless gas pops with a lighted splint — the classic test for hydrogen.',
+      liquidColor:'#eef6fb'
+    },
+    [key('magnesium','hcl')]: {
+      type:'gas', bubbleColor:'#ffffff',
+      equation:'Mg (s) + 2HCl (aq) → MgCl₂ (aq) + H₂ (g)↑',
+      observation:'Vigorous fizzing — magnesium is more reactive than zinc, so hydrogen gas is released much faster.',
+      liquidColor:'#eef6fb'
+    },
+    [key('nahco3','hcl')]: {
+      type:'gas', bubbleColor:'#ffffff',
+      equation:'NaHCO₃ (s) + HCl (aq) → NaCl (aq) + H₂O (l) + CO₂ (g)↑',
+      observation:'Steady fizzing as carbon dioxide is released — this gas turns limewater milky, confirming CO₂.',
+      liquidColor:'#eef6fb'
+    },
+    [key('iron','coppersulfate')]: {
+      type:'metal_deposit',
+      equation:'Fe (s) + CuSO₄ (aq) → FeSO₄ (aq) + Cu (s)',
+      observation:'The blue solution slowly turns pale green as iron sulfate forms, while a reddish-brown coat of copper deposits on the nail — a textbook displacement reaction.',
+      liquidColor:'#cfe3c9'
+    },
+    [key('bacl2','na2so4')]: {
+      type:'precipitate', precipitateColor:'#ffffff',
+      equation:'BaCl₂ (aq) + Na₂SO₄ (aq) → BaSO₄ (s)↓ + 2NaCl (aq)',
+      observation:'A dense white precipitate of barium sulfate settles at the bottom — this reaction is used to test for sulfate ions.',
+      liquidColor:'#eef6fb'
+    },
+    [key('pbno3','ki')]: {
+      type:'precipitate', precipitateColor:'#e8c547',
+      equation:'Pb(NO₃)₂ (aq) + 2KI (aq) → PbI₂ (s)↓ + 2KNO₃ (aq)',
+      observation:'A brilliant golden-yellow precipitate of lead iodide drifts down through the solution — often called the "golden rain" reaction.',
+      liquidColor:'#eef6fb'
+    },
+    [key('hcl','naoh')]: {
+      type:'neutral_no_indicator',
+      equation:'HCl (aq) + NaOH (aq) → NaCl (aq) + H₂O (l)',
+      observation:'Neutralisation happens, but with no indicator present there is nothing to see. Try mixing an acid or base with Universal Indicator or Phenolphthalein instead.',
+      liquidColor:'#eef6fb'
+    },
+  };
+
+  // ---------- pH colour scale ----------
+  const PH_STOPS = [
+    {ph:0, c:[211,47,47]}, {ph:2, c:[229,57,53]}, {ph:4, c:[251,140,0]},
+    {ph:6, c:[253,216,53]}, {ph:7, c:[102,187,106]}, {ph:8, c:[38,166,154]},
+    {ph:10, c:[41,182,246]}, {ph:12, c:[92,107,192]}, {ph:14, c:[142,36,170]},
+  ];
+  function phToColor(ph){
+    ph = Math.max(0, Math.min(14, ph));
+    for(let i=0;i<PH_STOPS.length-1;i++){
+      const a = PH_STOPS[i], b = PH_STOPS[i+1];
+      if(ph >= a.ph && ph <= b.ph){
+        const t = (ph - a.ph) / (b.ph - a.ph);
+        const c = a.c.map((v,idx) => Math.round(v + (b.c[idx]-v)*t));
+        return `rgb(${c[0]},${c[1]},${c[2]})`;
+      }
+    }
+    return 'rgb(150,150,150)';
+  }
+  function phLabelFor(ph){
+    if(ph < 3) return 'Strong Acid';
+    if(ph < 6.5) return 'Weak Acid';
+    if(ph <= 7.5) return 'Neutral';
+    if(ph <= 11) return 'Weak Base';
+    return 'Strong Base';
+  }
+
+  // ---------- Shelf UI ----------
+  const shelfList = document.getElementById('shelfList');
+  let selected = [];
+
+  CHEMICALS.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'bottle-btn';
+    btn.dataset.id = c.id;
+    btn.innerHTML = `
+      <div class="swatch" style="background:${c.swatch}"></div>
+      <div>
+        <div class="name">${c.name}</div>
+        <div class="phase">${c.phase}</div>
+      </div>`;
+    btn.addEventListener('click', () => toggleSelect(c.id, btn));
+    shelfList.appendChild(btn);
+  });
+
+  const slotA = document.getElementById('slotA');
+  const slotB = document.getElementById('slotB');
+  const mixBtn = document.getElementById('mixBtn');
+  const resultLine = document.getElementById('resultLine');
+
+  function toggleSelect(id, btn){
+    const idx = selected.indexOf(id);
+    if(idx > -1){
+      selected.splice(idx,1);
+      btn.classList.remove('selected');
+    } else {
+      if(selected.length >= 2){
+        const firstId = selected.shift();
+        document.querySelector(`.bottle-btn[data-id="${firstId}"]`).classList.remove('selected');
+      }
+      selected.push(id);
+      btn.classList.add('selected');
+    }
+    updateSlots();
+  }
+
+  function updateSlots(){
+    slotA.textContent = selected[0] ? byId[selected[0]].name : 'Select a substance';
+    slotB.textContent = selected[1] ? byId[selected[1]].name : 'Select a substance';
+    slotA.classList.toggle('filled', !!selected[0]);
+    slotB.classList.toggle('filled', !!selected[1]);
+    mixBtn.disabled = selected.length !== 2;
+    resultLine.textContent = selected.length === 2
+      ? 'Ready — hit Mix Substances to see what happens.'
+      : 'Select two substances, then hit Mix.';
+  }
+
+  // ---------- Beaker visuals ----------
+  const liquidRect = document.getElementById('liquidRect');
+  const particleLayer = document.getElementById('particleLayer');
+  const sedimentEl = document.getElementById('sedimentEl');
+  const nailEl = document.getElementById('nailEl');
+
+  function setLiquidColor(hex){ liquidRect.setAttribute('fill', hex); }
+
+  function spawnBubbles(color, duration){
+    const end = Date.now() + duration;
+    const interval = setInterval(() => {
+      if(Date.now() > end){ clearInterval(interval); return; }
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      b.style.left = (10 + Math.random()*140) + 'px';
+      b.style.background = color;
+      particleLayer.appendChild(b);
+      b.addEventListener('animationend', () => b.remove());
+    }, 140);
+  }
+
+  function spawnPrecipitate(color, duration){
+    const end = Date.now() + duration;
+    let settled = 0;
+    const interval = setInterval(() => {
+      if(Date.now() > end){ clearInterval(interval); return; }
+      const f = document.createElement('div');
+      f.className = 'flake';
+      f.style.left = (10 + Math.random()*140) + 'px';
+      f.style.background = color;
+      particleLayer.appendChild(f);
+      f.addEventListener('animationend', () => {
+        f.remove();
+        settled = Math.min(settled + 2, 40);
+        sedimentEl.style.height = settled + 'px';
+        sedimentEl.style.background = color;
+      });
+    }, 160);
+  }
+
+  function resetStage(){
+    setLiquidColor('#eef6fb');
+    sedimentEl.style.height = '0px';
+    nailEl.classList.remove('show','coated');
+    particleLayer.innerHTML = '';
+  }
+
+  // ---------- Notebook ----------
+  const logList = document.getElementById('logList');
+  function addLogEntry(equation, observation){
+    if(logList.querySelector('.log-empty')) logList.innerHTML = '';
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `<div class="eq">${equation}</div><div class="obs">${observation}</div>`;
+    logList.prepend(entry);
+  }
+  document.getElementById('clearLog').addEventListener('click', () => {
+    logList.innerHTML = '<div class="log-empty">Your experiment results will be recorded here as you go.</div>';
+  });
+
+  // ---------- Mixing logic ----------
+  document.getElementById('mixBtn').addEventListener('click', () => {
+    if(selected.length !== 2) return;
+    const [idA, idB] = selected;
+    const a = byId[idA], b = byId[idB];
+    const k = key(idA, idB);
+    resetStage();
+
+    // Indicator special case
+    const indicatorIds = ['universal','phenol'];
+    const isIndicatorPair = indicatorIds.includes(idA) || indicatorIds.includes(idB);
+
+    if(isIndicatorPair && !REACTIONS[k]){
+      const indicatorId = indicatorIds.includes(idA) ? idA : idB;
+      const otherId = indicatorId === idA ? idB : idA;
+      const other = byId[otherId];
+      if(other.ph === null || other.ph === undefined){
+        resultLine.textContent = 'Indicators only work on solutions — pair this with an acid, base, or salt solution instead.';
+        return;
+      }
+      let color, obs, eq;
+      if(indicatorId === 'universal'){
+        color = phToColor(other.ph);
+        obs = `Universal Indicator turns the solution ${colorNameGuess(other.ph)}, showing a pH of about ${other.ph} (${phLabelFor(other.ph)}).`;
+        eq = `Universal Indicator + ${other.name} → colour change indicating pH ≈ ${other.ph}`;
+      } else {
+        const pink = other.ph >= 8;
+        color = pink ? '#ff8fc7' : '#f7f2fb';
+        obs = pink
+          ? 'Phenolphthalein turns bright pink — this confirms a basic (alkaline) solution.'
+          : 'Phenolphthalein stays colourless — it only turns pink in basic solutions, and this one isn\'t basic enough.';
+        eq = `Phenolphthalein + ${other.name} → ${pink ? 'pink colour' : 'no colour change'}`;
+      }
+      setLiquidColor(color);
+      resultLine.textContent = obs;
+      addLogEntry(eq, obs);
+      return;
+    }
+
+    const rx = REACTIONS[k];
+    if(!rx){
+      resultLine.textContent = `No visible reaction between ${a.name} and ${b.name} under these conditions.`;
+      addLogEntry(`${a.name} + ${b.name} → no visible reaction`,
+        'These substances are chemically compatible but don\'t produce a noticeable change here — not every combination reacts!');
+      return;
+    }
+
+    setLiquidColor(rx.liquidColor);
+    resultLine.textContent = rx.observation;
+    addLogEntry(rx.equation, rx.observation);
+
+    if(rx.type === 'gas'){
+      spawnBubbles(rx.bubbleColor, 2200);
+    } else if(rx.type === 'precipitate'){
+      spawnPrecipitate(rx.precipitateColor, 2400);
+    } else if(rx.type === 'metal_deposit'){
+      nailEl.classList.add('show');
+      setTimeout(() => nailEl.classList.add('coated'), 700);
+    }
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    selected.forEach(id => document.querySelector(`.bottle-btn[data-id="${id}"]`).classList.remove('selected'));
+    selected = [];
+    updateSlots();
+    resetStage();
+    resultLine.textContent = 'Beaker cleared. Select two substances, then hit Mix.';
+  });
+
+  function colorNameGuess(ph){
+    if(ph < 3) return 'red';
+    if(ph < 6.5) return 'orange-yellow';
+    if(ph <= 7.5) return 'green';
+    if(ph <= 11) return 'blue';
+    return 'violet';
+  }
+
+  updateSlots();
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab + '-panel').classList.add('active');
+    });
+  });
+
+  // ---------- pH Explorer ----------
+  const phSlider = document.getElementById('phSlider');
+  const phStrip = document.getElementById('phStrip');
+  const phNum = document.getElementById('phNum');
+  const phLabel = document.getElementById('phLabel');
+
+  function updatePh(){
+    const val = parseFloat(phSlider.value);
+    const color = phToColor(val);
+    phStrip.style.background = color;
+    phNum.textContent = val.toFixed(1);
+    phLabel.textContent = phLabelFor(val);
+    phLabel.style.color = color;
+  }
+  phSlider.addEventListener('input', updatePh);
+  updatePh();
+})();
+</script>
+
+</body>
+</html>
